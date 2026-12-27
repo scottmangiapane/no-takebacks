@@ -5,7 +5,16 @@ import { color } from '../theme';
 
 export const EVAL_BAR_WIDTH = 26;
 
-export function EvalBar({ evaluation, height, flipped }: { evaluation?: Pick<Evaluation, 'score' | 'win'>; height: number; flipped: boolean }) {
+interface Props {
+  evaluation?: Pick<Evaluation, 'score' | 'win'>;
+  height: number;
+  flipped: boolean;
+  /** Leaves it blank, because it would be a hint. */
+  hidden?: boolean;
+}
+
+export function EvalBar({ evaluation, height, flipped, hidden }: Props) {
+  if (hidden) return <View style={[styles.bar, styles.hidden, { height }]} role="img" aria-label="Evaluation hidden" />;
   const win = evaluation?.win ?? 0.5;
   const whiteAhead = win >= 0.5;
   return (
@@ -32,5 +41,6 @@ export function EvalBar({ evaluation, height, flipped }: { evaluation?: Pick<Eva
 
 const styles = StyleSheet.create({
   bar: { width: EVAL_BAR_WIDTH, backgroundColor: color.black, overflow: 'hidden' },
+  hidden: { backgroundColor: color.surface },
   score: { position: 'absolute', width: '100%', textAlign: 'center', fontSize: 10, fontWeight: '700' },
 });

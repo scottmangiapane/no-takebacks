@@ -14,14 +14,15 @@ interface Props {
   arrow?: Line;
   /** Of the last move. */
   label?: Label;
+  hideEvaluation?: boolean;
 }
 
 /** The board with its evaluation bar. While a line is being watched, it shows only that. */
-export function ExplorerBoard({ explorer, size, flipped, evaluation, arrow, label }: Props) {
+export function ExplorerBoard({ explorer, size, flipped, evaluation, arrow, label, hideEvaluation }: Props) {
   const { preview, move, fen, legal, slide, play } = explorer;
   return (
     <View style={{ flexDirection: 'row' }}>
-      <EvalBar evaluation={preview?.line ?? evaluation} height={size} flipped={flipped} />
+      <EvalBar hidden={hideEvaluation} evaluation={preview?.line ?? evaluation} height={size} flipped={flipped} />
       <Board
         fen={fen}
         size={size}

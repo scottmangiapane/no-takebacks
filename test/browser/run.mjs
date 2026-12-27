@@ -386,6 +386,7 @@ await Promise.all([
     await see('Find a better move for Black');
     const bar = async () => (await shown('[aria-label^="Evaluation"]')).evaluate((e) => e.ariaLabel);
     const before = await bar();
+    assert.equal(before, 'Evaluation hidden'); // that would be a hint too
     // Plays the same mistake again.
     const placement = await (await shown('[aria-label^="Chess board"]')).evaluate((e) => e.ariaLabel.split(' ').at(-1));
     const game = new Chess();

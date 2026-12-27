@@ -90,6 +90,7 @@ export function PracticeScreen({ puzzle, status, onNext }: Props) {
           evaluation={evaluation}
           arrow={over && !tried ? best : undefined}
           label={review?.label}
+          hideEvaluation={!tried && !over}
         />
       }
       controls={
