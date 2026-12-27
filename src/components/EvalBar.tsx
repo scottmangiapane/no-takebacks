@@ -9,12 +9,18 @@ interface Props {
   evaluation?: Pick<Evaluation, 'score' | 'win'>;
   height: number;
   flipped: boolean;
-  /** Leaves it blank, because it would be a hint. */
+  /** Shows a question mark instead, because it would be a hint. */
   hidden?: boolean;
 }
 
 export function EvalBar({ evaluation, height, flipped, hidden }: Props) {
-  if (hidden) return <View style={[styles.bar, styles.hidden, { height }]} role="img" aria-label="Evaluation hidden" />;
+  if (hidden) {
+    return (
+      <View style={[styles.bar, styles.hidden, { height }]} role="img" aria-label="Evaluation hidden">
+        <Text style={styles.unknown}>?</Text>
+      </View>
+    );
+  }
   const win = evaluation?.win ?? 0.5;
   const whiteAhead = win >= 0.5;
   return (
@@ -41,6 +47,8 @@ export function EvalBar({ evaluation, height, flipped, hidden }: Props) {
 
 const styles = StyleSheet.create({
   bar: { width: EVAL_BAR_WIDTH, backgroundColor: color.black, overflow: 'hidden' },
-  hidden: { backgroundColor: color.surface },
+  hidden: { backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
   score: { position: 'absolute', width: '100%', textAlign: 'center', fontSize: 10, fontWeight: '700' },
+  // In the middle, because either end would say who's ahead.
+  unknown: { color: color.text, fontSize: 14, fontWeight: '700' },
 });
