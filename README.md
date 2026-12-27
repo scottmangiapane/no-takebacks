@@ -106,7 +106,7 @@ text is a PGN, a FEN or anything containing a Chess.com or Lichess game link, su
     white vs black - https://www.chess.com/live/game/123456789
 
 Chess.com's public API only lists games by player, so the site tries the players named in the link or text,
-then the ones seen most in games opened on this device, and otherwise asks for a username.
+then the ones seen most in the reviewed games, and otherwise asks for a username.
 
 To rebuild it:
 

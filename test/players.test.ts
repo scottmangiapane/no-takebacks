@@ -1,17 +1,18 @@
 import { expect, it } from 'vitest';
-import { clearLeader, countPlayers, knownPlayers, playsBlack, siteIdOf, siteOf, type PlayerCounts } from '../src/core/players';
+import { clearLeader, countPlayers, playsBlack, siteIdOf, siteOf } from '../src/core/players';
 
 const game = (White: string, Black: string, Site = 'Chess.com') => ({ White, Black, Site });
-const after = (...games: ReturnType<typeof game>[]) => games.reduce<PlayerCounts>(countPlayers, {});
+/** Oldest first. */
+const after = (...games: ReturnType<typeof game>[]) => countPlayers(games.reverse());
 
 it('learns who uses the device from who keeps turning up', () => {
   const counts = after(game('dad', 'x'), game('y', 'dad'));
-  expect(knownPlayers(counts)[0]).toBe('dad');
+  expect([...counts.keys()]).toEqual(['dad', 'y', 'x']);
   expect(playsBlack(game('y', 'dad'), counts)).toBe(true);
   expect(playsBlack(game('dad', 'y'), counts)).toBe(false);
 });
 it('names someone only when they’re clearly ahead', () => {
-  expect(clearLeader({})).toBeUndefined();
+  expect(clearLeader(after())).toBeUndefined();
   expect(clearLeader(after(game('dad', 'x')))).toBeUndefined();
   expect(clearLeader(after(game('dad', 'x'), game('x', 'dad')))).toBeUndefined();
   expect(clearLeader(after(game('dad', 'x'), game('x', 'dad'), game('y', 'dad')))).toBe('dad');
@@ -34,9 +35,4 @@ it('finds the site’s own ID for a game', () => {
   expect(siteIdOf({ Site: 'https://lichess.org/q7ZvsdUF' })).toBe('q7ZvsdUF');
   expect(siteIdOf({ Site: 'Chess.com' })).toBeUndefined();
   expect(siteIdOf({ Site: 'Paris' })).toBeUndefined();
-});
-it('stays small', () => {
-  const many = after(game('dad', 'a'), game('dad', 'b'), ...Array.from({ length: 40 }, (_, i) => game(`w${i}`, `b${i}`)));
-  expect(knownPlayers(many)).toHaveLength(20);
-  expect(knownPlayers(many)[0]).toBe('dad');
 });

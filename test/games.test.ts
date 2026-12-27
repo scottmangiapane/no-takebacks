@@ -104,6 +104,7 @@ describe('accounts', () => {
     expect(accounts.get()).toEqual({ lichess: 'ann2' });
     expect(firstList()).toBe('lichess');
     expect(likelyPlayer('chesscom')).toBe('ann'); // in case they change their mind
+    expect(likelyPlayer('lichess')).toBe(''); // these were played somewhere else
     expect(names()).toEqual(['Ann', 'Ann']);
   });
 });

@@ -6,7 +6,7 @@ import { fetchLichessPgn, listLichessGames, parseLichess } from '../core/lichess
 import type { GamePage } from '../core/lookup';
 import { hasPgn, parseGame } from '../core/pgn';
 import { checkFen, isPosition, positionLink } from '../core/position';
-import { clearLeader, countPlayers, knownPlayers, playsBlack, siteIdOf, siteOf, type PlayerCounts, type Site } from '../core/players';
+import { clearLeader, countPlayers, playsBlack, siteIdOf, siteOf, type Site } from '../core/players';
 import type { Color, Evaluation, Game, MoveReview } from '../core/types';
 import { kept } from './kept';
 import { read, readForTab, remove, write, writeForTab } from './storage';
@@ -18,7 +18,8 @@ const CURRENT = 'no-takebacks:current';
 const RECENT = 'no-takebacks:recent';
 const MAX_RECENT = 50;
 const LAST_LIST = 'no-takebacks:last-list';
-const PLAYERS: Record<Site, string> = { chesscom: 'no-takebacks:players', lichess: 'no-takebacks:lichess-players' };
+/** When looking for a game by who played, how many people to try. */
+const MAX_KNOWN = 20;
 /** Who was last disconnected, to offer them again. */
 const FORMER: Record<Site, string> = { chesscom: 'no-takebacks:former', lichess: 'no-takebacks:lichess-former' };
 const keyOf = (id: string) => `no-takebacks:game:${id}`;
@@ -33,10 +34,11 @@ interface Saved {
 
 export interface RecentGame {
   id: string;
-  /** The site's own ID for it, if it came from one. */
+  /** Where it was played, and the site's own ID for it, if it came from one. */
+  site?: Site;
   siteId?: string;
-  /** The final position. Older ones don't have it. */
-  fen?: string;
+  /** The final position. */
+  fen: string;
   /** Only the ones that the list shows. */
   headers: Record<string, string>;
   /** Once the review is finished. */
@@ -50,7 +52,8 @@ export const recentGames = kept<RecentGame[]>(RECENT, []);
 /** The username on each site of the person using this device, for the sites they've connected. */
 export const accounts = kept<Partial<Record<Site, string>>>('no-takebacks:accounts', {});
 
-const playerCounts = (site?: Site) => (site && read<PlayerCounts>(PLAYERS[site])) ?? {};
+/** Who has been in the reviewed games from a site. */
+const playerCounts = (site?: Site) => countPlayers(recentGames.get().filter((g) => site && g.site === site).map((g) => g.headers));
 
 /** Makes this the game to show, and the first in the list. Makes room by forgetting the oldest. */
 function keep(game: Game, { evals, hint }: Omit<Saved, 'pgn'>) {
@@ -60,7 +63,7 @@ function keep(game: Game, { evals, hint }: Omit<Saved, 'pgn'>) {
   const accuracy = saved.evals && gameAccuracy(game, reviewGame(game, saved.evals, null).moves as MoveReview[]);
   const headers = Object.fromEntries(LISTED.flatMap((name) => (game.headers[name] ? [[name, game.headers[name]]] : [])));
   recentGames.update((before) => {
-    const list = [{ id, siteId: siteIdOf(game.headers), fen: game.moves.at(-1)!.after, headers, accuracy }, ...before.filter((g) => g.id !== id)];
+    const list = [{ id, site: siteOf(game.headers), siteId: siteIdOf(game.headers), fen: game.moves.at(-1)!.after, headers, accuracy }, ...before.filter((g) => g.id !== id)];
     const forgetOldest = () => remove(keyOf(list.pop()!.id));
     while (list.length > MAX_RECENT) forgetOldest();
     while (!write(keyOf(id), saved) && list.length > 1) forgetOldest();
@@ -83,7 +86,7 @@ async function findGame(text: string, player?: string): Promise<{ game: Game; hi
     const chesscom = parseShared(text);
     if (chesscom) {
       const { chesscom: account } = accounts.get();
-      const known = new Set([...(account ? [account] : []), ...knownPlayers(playerCounts('chesscom'))]);
+      const known = new Set([...(account ? [account] : []), ...[...playerCounts('chesscom').keys()].slice(0, MAX_KNOWN)]);
       const pgn = await fetchSharedPgn(chesscom, { named: player, known: [...known] }, request);
       return { game: parseGame(pgn), hint: player ?? chesscom.linkPlayer };
     }
@@ -103,8 +106,6 @@ async function findGame(text: string, player?: string): Promise<{ game: Game; hi
 export async function openShared(text: string, player?: string): Promise<'/review' | `/analyze#${string}`> {
   if (isPosition(text)) return positionLink('analyze', checkFen(text));
   const { game, hint } = await findGame(text, player);
-  const site = siteOf(game.headers);
-  if (site && !read(keyOf(gameId(game)))) write(PLAYERS[site], countPlayers(playerCounts(site), game.headers));
   keep(game, { hint });
   return '/review';
 }
@@ -125,7 +126,7 @@ export function currentGame(): { game: Game; evals: Evaluation[]; flipped: boole
 /** Makes this the game to show, with its evaluations once they're all known. */
 export const saveGame = (game: Game, evals?: Evaluation[]) => keep(game, { evals });
 
-/** Who seems to be using this device: who was connected before, or else going by the games opened on it. */
+/** Who seems to be using this device: who was connected before, or else going by the reviewed games. */
 export const likelyPlayer = (site: Site): string => read<string>(FORMER[site]) ?? clearLeader(playerCounts(site)) ?? '';
 
 /** Someone's latest games. */
