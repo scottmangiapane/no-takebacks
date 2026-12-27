@@ -359,8 +359,9 @@ await Promise.all([
     await see('On this device');
     await page.reload();
     await see('On this device');
-    await press('Connect Chess.com or Lichess');
-    await page.waitForSelector('[aria-label="Lichess username"]');
+    await press('Add account');
+    // It offers who was there before.
+    await page.waitForFunction(() => document.querySelector('[aria-label="Lichess username"]')?.value === 'bob');
   }, { fake: { ...GAMES, ...LICHESS_GAMES } }),
   check('finds new games when someone comes back from another app', '/', async ({ page, see, press, type }) => {
     await type('Chess.com username', 'bob');
@@ -412,13 +413,24 @@ await Promise.all([
     // Asking for the answer while another line plays starts from the puzzle, not from that line.
     await drag('Chess board', turned(from), turned(to));
     await (await shown('[aria-label^="Punished by"]')).click();
+    await press('Back to puzzle');
+    await see('Find a better move for Black');
+    await drag('Chess board', turned(from), turned(to));
+    await (await shown('[aria-label^="Punished by"]')).click();
     await page.waitForFunction(() => document.querySelector('[role=button][aria-label="Replay"], [aria-label="Replay"]') || document.body.innerText.includes('Replay'));
     await press('Show answer');
     await see('4... dxc6');
     await press('Back to puzzle');
-    await see(`${san} is a blunder`);
-    await shown('[aria-label^="Best was dxc6"]');
-    await see('You played this in the game too');
+    await see('The answer');
+    await see(`You played ${san} against Alice`);
+    // Now that it's over, any move can be tried, as often as they like.
+    for (const [from, to, result] of [['a6', 'a5', 'a5 is a blunder'], ['d7', 'c6', 'dxc6 is the best move']]) {
+      await drag('Chess board', turned(from), turned(to));
+      await see(result);
+      await press('Back to puzzle');
+      await see('The answer');
+    }
+    assert.equal(await bar(), 'Evaluation +0.1');
     await press('Review game');
     await see('Game review');
     await see(`${san} is`);

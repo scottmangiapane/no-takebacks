@@ -110,7 +110,8 @@ export function ReviewScreen({ game, saved, startFlipped, startPly }: Props) {
         before={before}
         after={evaluation}
         onWatch={watch}
-        trying={trying ? { line: formatLine(nav.line.slice(0, nav.at)), failed: !!variation.error, onBack: () => goTo(ply) } : undefined}
+        trying={trying ? { line: formatLine(nav.line.slice(0, nav.at)), failed: !!variation.error } : undefined}
+        back={trying ? { title: 'Back to game', onPress: () => goTo(ply) } : undefined}
       />
       {!trying && (
         <Button

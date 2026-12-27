@@ -1,4 +1,4 @@
-import { router, useIsFocused } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { pgnDate, shortDate } from '../core/dates';
@@ -13,6 +13,8 @@ import {
 } from '../state/games';
 import { useKept } from '../state/kept';
 import { asMine, PRACTICE_GAMES } from '../state/practice';
+import { useInBrowser } from '../state/useInBrowser';
+import { useOpening } from '../state/useOpening';
 import { usePullToRefresh } from '../state/pullToRefresh';
 import { useGameList } from '../state/useGameList';
 import { usePuzzleSearch } from '../state/usePuzzleSearch';
@@ -23,6 +25,7 @@ import { GameRow, GameRows } from './GameRow';
 import { RetryError } from './RetryError';
 import { Tabs } from './Tabs';
 import { TextButton } from './TextButton';
+import { Waiting } from './Waiting';
 
 /** How many reviewed games to show to begin with. */
 const FIRST = 10;
@@ -32,21 +35,34 @@ const READY = 5;
 
 /** The person's games: the latest on each site they've connected, and the ones reviewed on this device. */
 export function GamesPanel() {
+  const ready = useInBrowser();
   const connected = useKept(accounts);
   const hasReviews = useKept(recentGames).length > 0;
   const [picked, setPicked] = useState(firstList);
   const [managing, setManaging] = useState(false);
   const sites = SITES.filter((site) => connected[site]);
+  const empty = !sites.length && !hasReviews;
   const pick = (name: ListName) => {
     setPicked(name);
     rememberList(name);
   };
 
-  if (managing || (!sites.length && !hasReviews)) {
+  // In the same place whatever is below it, because that can be long.
+  const heading = (
+    <View style={styles.heading}>
+      <Text role="heading" aria-level={2} style={textStyle.heading}>Your games</Text>
+      {ready && !empty && (
+        <TextButton title={managing ? 'Done' : sites.length ? 'Accounts' : 'Add account'} onPress={() => setManaging(!managing)} />
+      )}
+    </View>
+  );
+  if (!ready) return heading;
+  if (managing || empty) {
     return (
       <View style={styles.stack}>
+        {heading}
         <Accounts onConnect={pick} />
-        {managing ? <Button title="Done" onPress={() => setManaging(false)} small /> : <Sample />}
+        {empty && <Sample />}
       </View>
     );
   }
@@ -55,13 +71,13 @@ export function GamesPanel() {
   const tabs: [ListName, string][] = [...sites.map((site): [ListName, string] => [site, SITE_NAMES[site]]), ['reviewed', 'Reviewed']];
   return (
     <View style={styles.stack}>
+      {heading}
       {sites.length > 0 && <Tabs label="Your games" tabs={tabs} on={list} onChange={pick} />}
       {player ? (
-        <Latest key={`${list} ${player}`} site={list} player={player} onManage={() => setManaging(true)} />
+        <Latest key={`${list} ${player}`} site={list} player={player} />
       ) : (
         <Reviewed />
       )}
-      {!sites.length && <Button title="Connect Chess.com or Lichess" onPress={() => setManaging(true)} />}
     </View>
   );
 }
@@ -73,23 +89,25 @@ function sideOf(white: string, black: string, names: string[]): Color | undefine
 }
 
 function Sample() {
+  const { opening, open } = useOpening();
+  if (opening) return <Waiting text="Opening the game…" />;
   return (
-    <Text role="button" onPress={() => void openShared(SAMPLE_PGN).then(router.push)} style={[textStyle.link, styles.sample]}>
+    <Text role="button" onPress={() => void open('sample', () => openShared(SAMPLE_PGN))} style={[textStyle.link, styles.sample]}>
       Try a sample game
     </Text>
   );
 }
 
-function ListHeading({ title, action, onPress }: { title: string; action: string; onPress: () => void }) {
+function ListHeading({ title, action, onPress }: { title: string; action?: string; onPress?: () => void }) {
   return (
     <View style={styles.heading}>
       <Text style={[textStyle.strong, { flexShrink: 1 }]} numberOfLines={1}>{title}</Text>
-      <TextButton title={action} onPress={onPress} />
+      {action && onPress && <TextButton title={action} onPress={onPress} />}
     </View>
   );
 }
 
-function Latest({ site, player, onManage }: { site: Site; player: string; onManage: () => void }) {
+function Latest({ site, player }: { site: Site; player: string }) {
   const active = useIsFocused();
   const { games, hasMore, loadingMore, failed, refresh, more } = useGameList(site, player, active);
   usePuzzleSearch(useMemo(() => games && asMine(games.slice(0, PRACTICE_GAMES), player), [games, player]), active, READY);
@@ -105,17 +123,18 @@ function Latest({ site, player, onManage }: { site: Site; player: string; onMana
     }
   }, [refresh]));
 
+  const { opening, open } = useOpening();
   const review = async (game: ListedGame) => {
     setProblem('');
     try {
-      router.push(await openShared(game.pgn, player));
+      await open(game.id, () => openShared(game.pgn, player));
     } catch (e) {
       setProblem(messageOf(e, 'Couldn’t open that game.'));
     }
   };
   return (
     <View style={styles.stack}>
-      <ListHeading title={player} action="Accounts" onPress={onManage} />
+      <ListHeading title={player} />
       {!!problem && <Text role="alert" style={textStyle.error}>{problem}</Text>}
       {!!games?.length && (
         <GameRows>
@@ -129,6 +148,7 @@ function Latest({ site, player, onManage }: { site: Site; player: string; onMana
               accuracy={reviewed.find((r) => r.siteId === game.id)?.accuracy}
               me={sideOf(game.white.name, game.black.name, [player])}
               details={[`${game.speed[0].toUpperCase()}${game.speed.slice(1)}`, shortDate(new Date(game.time))]}
+              opening={opening === game.id}
               onPress={() => void review(game)}
             />
           ))}
@@ -137,9 +157,9 @@ function Latest({ site, player, onManage }: { site: Site; player: string; onMana
       {failed ? (
         <RetryError message={failed} onRetry={() => void (games ? more() : refresh())} />
       ) : !games ? (
-        <Text role="status" style={textStyle.detail}>Getting your games…</Text>
+        <Waiting text="Getting your games…" />
       ) : hasMore ? (
-        <Button title={loadingMore ? 'Getting more…' : 'Show more'} disabled={loadingMore} onPress={() => void more()} small />
+        <Button title="Show more" busy={loadingMore} onPress={() => void more()} small />
       ) : (
         !games.length && <Text style={textStyle.detail}>There are no games to review yet.</Text>
       )}
@@ -149,6 +169,7 @@ function Latest({ site, player, onManage }: { site: Site; player: string; onMana
 
 function Reviewed() {
   const games = useKept(recentGames);
+  const { opening, open } = useOpening();
   const [editing, setEditing] = useState(false);
   const [all, setAll] = useState(false);
   const [names] = useState(() => Object.values(accounts.get()));
@@ -160,9 +181,9 @@ function Reviewed() {
       </View>
     );
   }
-  const open = (id: string) => {
+  const reopen = (id: string) => {
     reopenGame(id);
-    router.push('/review');
+    return '/review' as const;
   };
   const row = ({ id, fen, headers, accuracy }: RecentGame) => {
     const date = pgnDate(headers.Date);
@@ -177,7 +198,8 @@ function Reviewed() {
         accuracy={accuracy}
         me={sideOf(white, black, names)}
         details={[date && shortDate(date), !accuracy && 'Not finished']}
-        onPress={() => open(id)}
+        opening={opening === id}
+        onPress={() => void open(id, () => reopen(id))}
         onRemove={editing ? () => forgetGame(id) : undefined}
       />
     );
@@ -194,5 +216,6 @@ function Reviewed() {
 const styles = StyleSheet.create({
   stack: { gap: STACK_GAP },
   sample: { alignSelf: 'center', marginVertical: -7 },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // As tall as a button, whether or not it has one.
+  heading: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

@@ -19,6 +19,8 @@ const RECENT = 'no-takebacks:recent';
 const MAX_RECENT = 50;
 const LAST_LIST = 'no-takebacks:last-list';
 const PLAYERS: Record<Site, string> = { chesscom: 'no-takebacks:players', lichess: 'no-takebacks:lichess-players' };
+/** Who was last disconnected, to offer them again. */
+const FORMER: Record<Site, string> = { chesscom: 'no-takebacks:former', lichess: 'no-takebacks:lichess-former' };
 const keyOf = (id: string) => `no-takebacks:game:${id}`;
 
 interface Saved {
@@ -123,8 +125,8 @@ export function currentGame(): { game: Game; evals: Evaluation[]; flipped: boole
 /** Makes this the game to show, with its evaluations once they're all known. */
 export const saveGame = (game: Game, evals?: Evaluation[]) => keep(game, { evals });
 
-/** Who seems to be using this device, going by the games opened on it. */
-export const likelyPlayer = (site: Site): string => clearLeader(playerCounts(site)) ?? '';
+/** Who seems to be using this device: who was connected before, or else going by the games opened on it. */
+export const likelyPlayer = (site: Site): string => read<string>(FORMER[site]) ?? clearLeader(playerCounts(site)) ?? '';
 
 /** Someone's latest games. */
 export const listGames = (site: Site, player: string): Promise<GamePage> =>
@@ -132,10 +134,10 @@ export const listGames = (site: Site, player: string): Promise<GamePage> =>
 
 export const saveAccount = (site: Site, player: string) => accounts.update((all) => ({ ...all, [site]: player }));
 
-/** Forgets the username, and who has been in the games, or it would suggest an opponent next. The reviewed games stay. */
+/** The games they reviewed stay. */
 export function disconnect(site: Site) {
+  write(FORMER[site], accounts.get()[site]);
   accounts.update((all) => ({ ...all, [site]: undefined }));
-  remove(PLAYERS[site]);
 }
 
 /** The lists on the home page: the latest games on each connected site, and the reviewed ones. */

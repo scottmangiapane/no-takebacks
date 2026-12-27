@@ -35,7 +35,7 @@ export function UsernameForm({ site, initial = '', title, label, busy, onSubmit 
         aria-label={`${site} username`}
         style={[textStyle.input, styles.name]}
       />
-      <Button title={title} label={label} primary disabled={busy || !player} onPress={submit} />
+      <Button title={title} label={label} primary busy={busy} disabled={!player} onPress={submit} />
     </View>
   );
 }

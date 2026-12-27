@@ -1,11 +1,11 @@
 import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
 import { Accounts } from '../components/Accounts';
 import { Button } from '../components/Button';
 import { Page } from '../components/Page';
 import { RetryError } from '../components/RetryError';
 import { Title } from '../components/Title';
+import { Waiting } from '../components/Waiting';
 import { pageMetadata } from '../metadata';
 import { PracticeScreen } from '../screens/PracticeScreen';
 import { accounts } from '../state/games';
@@ -14,7 +14,6 @@ import { nextPuzzle, practice, practiceMissed, unfinished } from '../state/pract
 import { useInBrowser } from '../state/useInBrowser';
 import { useMyGames } from '../state/useMyGames';
 import { usePuzzleSearch } from '../state/usePuzzleSearch';
-import { textStyle } from '../theme';
 
 const TITLE = 'Practice your mistakes | No Takebacks';
 export const generateMetadata = () => pageMetadata(TITLE, 'Find the moves you missed in your own Chess.com and Lichess games, for free.');
@@ -64,7 +63,7 @@ export default function Practice() {
         </Page>
       ) : searching ? (
         <Page title="Finding your mistakes…" intro="The first one should only take a moment.">
-          <Text role="status" style={textStyle.detail}>{progress}</Text>
+          <Waiting text={progress} />
         </Page>
       ) : (
         <Page title="That’s all for now" intro="Play some more games, and your next mistakes will be here.">

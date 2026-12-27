@@ -103,7 +103,7 @@ describe('accounts', () => {
     disconnect('chesscom');
     expect(accounts.get()).toEqual({ lichess: 'ann2' });
     expect(firstList()).toBe('lichess');
-    expect(likelyPlayer('chesscom')).toBe('');
+    expect(likelyPlayer('chesscom')).toBe('ann'); // in case they change their mind
     expect(names()).toEqual(['Ann', 'Ann']);
   });
 });

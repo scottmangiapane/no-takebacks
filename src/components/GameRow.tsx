@@ -7,6 +7,7 @@ import { color, RADIUS, textStyle } from '../theme';
 import { Button } from './Button';
 import { MiniBoard } from './MiniBoard';
 import { Swatch } from './Swatch';
+import { Spinner } from './Waiting';
 
 /** One above the other, or two side by side where there's room. */
 export function GameRows({ children }: { children: ReactNode }) {
@@ -35,6 +36,8 @@ interface Props {
   /** What to say about the game, after how it went for them. */
   details: (string | false | undefined)[];
   onPress: () => void;
+  /** While it's being opened. */
+  opening?: boolean;
   /** Shows a button to remove it. */
   onRemove?: () => void;
 }
@@ -46,7 +49,7 @@ function outcome(result: string, me?: Color): string | undefined {
 }
 
 /** A game in a list: how it ended, a line for each player, and one about the game. */
-export function GameRow({ white, black, result = '*', fen, accuracy, me, details, onPress, onRemove }: Props) {
+export function GameRow({ white, black, result = '*', fen, accuracy, me, details, onPress, opening, onRemove }: Props) {
   const [forWhite, forBlack] = result.replaceAll('1/2', '½').split('-');
   const detail = [outcome(result, me), ...details].filter(Boolean).join(' · ');
   const line = (side: Color, { name, rating }: ListedPlayer, score?: string) => (
@@ -65,10 +68,14 @@ export function GameRow({ white, black, result = '*', fen, accuracy, me, details
       <Pressable
         role="button"
         aria-label={`Review ${title}${detail && `, ${detail}`}`}
+        aria-busy={opening}
         onPress={onPress}
         style={({ pressed }) => [styles.game, pressed && { backgroundColor: color.raised }]}
       >
-        <MiniBoard fen={fen} size={72} flipped={me === 'b'} />
+        <View>
+          <MiniBoard fen={fen} size={72} flipped={me === 'b'} />
+          {opening && <View style={styles.opening}><Spinner /></View>}
+        </View>
         <View style={styles.about}>
           {line('w', white, forWhite)}
           {line('b', black, forBlack)}
@@ -85,6 +92,7 @@ const styles = StyleSheet.create({
   row: { flexBasis: '100%', borderRadius: RADIUS.card, backgroundColor: color.surface, overflow: 'hidden' },
   half: { flexBasis: '45%', flexGrow: 1 },
   game: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10 },
+  opening: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: color.veil },
   about: { flex: 1, minWidth: 0, gap: 4 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { ...textStyle.label, flex: 1 },

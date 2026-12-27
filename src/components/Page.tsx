@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PullContext, type Refresh } from '../state/pullToRefresh';
 import { useWide } from '../state/useWide';
@@ -27,7 +27,8 @@ export function Page({ title, intro, children }: Props) {
     void refresh().finally(() => setRefreshing(false));
   };
   return (
-    <View style={{ flex: 1, backgroundColor: color.bg }}>
+    // Android and iOS both draw the keyboard over the page, so it has to make room.
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: color.bg }}>
       <Header heading={title ? { title } : undefined} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: MARGIN + bottom }]}
@@ -50,7 +51,7 @@ export function Page({ title, intro, children }: Props) {
         </View>
         <PullContext.Provider value={provide}>{children}</PullContext.Provider>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

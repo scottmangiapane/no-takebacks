@@ -5,6 +5,7 @@ import { Button } from '../components/Button';
 import { Page } from '../components/Page';
 import { PgnForm, PlayerForm } from '../components/PgnForm';
 import { Title } from '../components/Title';
+import { Spinner } from '../components/Waiting';
 import { messageOf } from '../core/errors';
 import { LookupError } from '../core/lookup';
 import { sharedFromHash } from '../core/pgn';
@@ -35,6 +36,7 @@ export default function Import() {
 const Finding = () => (
   <Page title="Finding your game…" intro="This should only take a moment.">
     <Title title={TITLE} />
+    <Spinner />
   </Page>
 );
 

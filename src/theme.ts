@@ -2,6 +2,8 @@ import type { TextStyle } from 'react-native';
 import type { Label } from './core/types';
 
 export const color = {
+  /** Over something that can't be used for a moment. */
+  veil: 'rgba(20, 24, 29, 0.7)',
   bg: '#14181d',
   surface: '#1d232a',
   raised: '#2a323c',

@@ -60,7 +60,7 @@ function Account({ site, onConnect }: { site: Site; onConnect: () => void }) {
   }
   return (
     <View style={{ gap: 8 }}>
-      <UsernameForm site={name} title={busy ? 'Finding…' : 'Connect'} label={`Connect ${name}`} busy={busy} initial={likelyPlayer(site)} onSubmit={submit} />
+      <UsernameForm site={name} title="Connect" label={`Connect ${name}`} busy={busy} initial={likelyPlayer(site)} onSubmit={submit} />
       {!!error && <Text role="alert" style={textStyle.error}>{error}</Text>}
     </View>
   );

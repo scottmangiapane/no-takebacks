@@ -6,7 +6,6 @@ import { Page } from '../components/Page';
 import { PgnForm } from '../components/PgnForm';
 import { Title } from '../components/Title';
 import { pageMetadata } from '../metadata';
-import { useInBrowser } from '../state/useInBrowser';
 import { useWide } from '../state/useWide';
 import { color, PRESSED, RADIUS, STACK_GAP, textStyle, TILES_ID } from '../theme';
 
@@ -32,7 +31,6 @@ function Tile({ title, detail, icon, onPress }: { title: string; detail?: string
 
 /** What to open, then the person's games. */
 export default function Home() {
-  const ready = useInBrowser();
   const wide = useWide();
   return (
     <Page intro="Free chess game review, on your own device.">
@@ -48,10 +46,7 @@ export default function Home() {
           </View>
         )}
       </View>
-      <View style={{ gap: STACK_GAP }}>
-        <Text role="heading" aria-level={2} style={textStyle.heading}>Your games</Text>
-        {ready && <GamesPanel />}
-      </View>
+      <GamesPanel />
       <View style={styles.footer}>
         {Platform.OS === 'web' ? (
           <>

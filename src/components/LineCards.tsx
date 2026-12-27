@@ -3,8 +3,9 @@ import { formatScore } from '../core/winrate';
 import { lineNames, numbered } from '../core/variation';
 import type { GameMove, Line, MoveReview } from '../core/types';
 import type { Explorer } from '../state/useExplorer';
-import { color, LABELS, PRESSED, RADIUS, STACK_GAP, textStyle } from '../theme';
+import { color, LABELS, PRESSED, RADIUS, textStyle } from '../theme';
 import { Button } from './Button';
+import { Card } from './Card';
 import { ControlIcon } from './icons';
 
 /** Names one of the engine's moves, and plays out what follows when pressed. */
@@ -50,18 +51,14 @@ export function MoveTitle({ move, review, pending }: { move: GameMove; review?: 
 export function PreviewCard({ preview }: { preview: NonNullable<Explorer['preview']> }) {
   const { title, moves, at, playing, ended, backTitle, close, toggle } = preview;
   return (
-    <View style={{ gap: STACK_GAP }}>
-      <View style={styles.top}>
-        <Text style={[textStyle.title, { flex: 1 }]}>{title}</Text>
-        <Button title={backTitle} onPress={close} small />
-      </View>
+    <Card title={<Text style={textStyle.title}>{title}</Text>} back={{ title: backTitle, onPress: close }}>
       <Text style={textStyle.detail}>
         {numbered(moves).map((text, i) => (
           <Text key={i} style={i === at - 1 ? styles.current : i < at && styles.played}>{text} </Text>
         ))}
       </Text>
       <Button title={playing ? 'Pause' : ended ? 'Replay' : 'Play'} onPress={toggle} small />
-    </View>
+    </Card>
   );
 }
 
@@ -71,7 +68,6 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.control, backgroundColor: color.raised,
   },
   score: { color: color.dim, fontWeight: '400' },
-  top: { flexDirection: 'row', alignItems: 'center', gap: STACK_GAP },
   played: { color: color.text },
   current: { color: color.accent, fontWeight: '700' },
 });

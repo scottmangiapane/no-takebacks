@@ -11,6 +11,7 @@ import { Button } from '../components/Button';
 import { CornerPicker } from '../components/CornerPicker';
 import { Header } from '../components/Header';
 import { Page } from '../components/Page';
+import { Spinner } from '../components/Waiting';
 
 /** `shared` starts with the picture shared from another app. */
 export function PhotoScreen({ shared }: { shared: boolean }) {
@@ -24,7 +25,7 @@ export function PhotoScreen({ shared }: { shared: boolean }) {
       if (navigation.isFocused()) router.push(link);
     });
 
-  if (opening) return <Page title="Opening the picture…" intro="This should only take a moment." />;
+  if (opening) return <Page title="Opening the picture…" intro="This should only take a moment."><Spinner /></Page>;
   if (!photo) {
     return (
       <Page title="Scan a board" intro="Use a photo of a real board, or a screenshot, to explore the position on it. The picture never leaves this device.">
@@ -65,7 +66,7 @@ export function PhotoScreen({ shared }: { shared: boolean }) {
         </View>
         <View style={[styles.text, styles.buttons]}>
           {!!error && <Text role="alert" style={textStyle.error}>{error}</Text>}
-          <Button title={busy ? 'Reading the pieces…' : 'Read the pieces'} primary disabled={!corners || busy} onPress={read} />
+          <Button title="Read the pieces" primary busy={!corners || busy} onPress={read} />
           <Button title="Use another photo" disabled={busy} onPress={startOver} />
         </View>
       </ScrollView>

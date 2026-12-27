@@ -47,8 +47,16 @@ function extractPgn(text: string): string {
 /** Some of these have only legal chess moves, but the engine would judge them by the wrong rules. */
 const VARIANT = /^\[\s*Variant\s+"[^"]*(?:960|fischer|crazyhouse|bughouse|atomic|anti|giveaway|suicide|horde|hill|check|racing)/im;
 
+/** The last game read. Opening one asks for it several times, and it takes a phone a moment. */
+let last: Game | undefined;
+
 export function parseGame(text: string): Game {
   const pgn = extractPgn(text);
+  if (last?.pgn !== pgn) last = readGame(pgn);
+  return last;
+}
+
+function readGame(pgn: string): Game {
   if (VARIANT.test(pgn)) throw new Error('That game is a chess variant, which can’t be reviewed yet.');
   const chess = new Chess();
   try {
